@@ -2,43 +2,54 @@
 
 import { useCallback, useRef, useState } from "react";
 import { ErrorNote } from "@/app/components/logo";
+import { PlayerAvatar } from "@/app/components/player-avatar";
 import { toast } from "@/app/components/toast";
 import { api } from "@/lib/api";
-import SlotReel from "./slot-reel";
+import { unlockRouletteAudio } from "@/lib/roulette-sound";
+import SlotReel, { type SpinMember } from "./slot-reel";
+
+type Match = { id: string; name: string };
 
 export default function MatchReveal({
   roomId,
-  names,
+  members,
   initialMatch,
   onRevealed,
   onShowPlayers,
 }: {
   roomId: string;
-  names: string[];
-  initialMatch: { id: string; name: string } | null;
-  onRevealed?: (match: { id: string; name: string }) => void;
+  members: SpinMember[];
+  initialMatch: Match | null;
+  onRevealed?: (match: Match) => void;
   onShowPlayers?: () => void;
 }) {
   const [error, setError] = useState("");
   const [revealing, setRevealing] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [winner, setWinner] = useState<string | null>(initialMatch?.name ?? null);
+  const [match, setMatch] = useState<Match | null>(initialMatch);
   const [showResult, setShowResult] = useState(Boolean(initialMatch));
-  const winnerRef = useRef(winner);
-  winnerRef.current = winner;
+  const matchRef = useRef(match);
+  matchRef.current = match;
+
+  const winnerMember = members.find((member) => member.id === match?.id) ?? {
+    id: match?.id ?? "winner",
+    name: match?.name ?? "",
+    imageUrl: null,
+  };
 
   async function handleSpin() {
     if (revealing) return;
+    void unlockRouletteAudio();
     setRevealing(true);
     setError("");
     const toastId = toast.loading("Revealing…");
     try {
       const result = await api<{
-        match: { id: string; name: string };
+        match: Match;
         firstReveal: boolean;
       }>(`/api/rooms/${roomId}/reveal`, { method: "POST" });
 
-      setWinner(result.match.name);
+      setMatch(result.match);
       if (result.firstReveal) {
         setSpinning(true);
         setShowResult(false);
@@ -60,24 +71,38 @@ export default function MatchReveal({
   const finishSpin = useCallback(() => {
     setSpinning(false);
     setShowResult(true);
-    const name = winnerRef.current;
-    if (name) onRevealed?.({ id: "", name });
+    const revealed = matchRef.current;
+    if (revealed) onRevealed?.(revealed);
   }, [onRevealed]);
 
-  if (spinning && winner) {
+  if (spinning && match) {
     return (
-      <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-paper px-5">
-        <SlotReel names={names} winner={winner} onDone={finishSpin} />
+      <div className="fixed inset-0 z-40 overflow-y-auto bg-paper">
+        <div className="flex min-h-full items-center justify-center px-5 py-6">
+          <SlotReel
+            members={members}
+            winnerId={match.id}
+            winnerName={match.name}
+            onDone={finishSpin}
+          />
+        </div>
       </div>
     );
   }
 
-  if (showResult && winner) {
+  if (showResult && match) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-[12px] py-8 sm:px-[24px]">
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <p className="label">Your match</p>
-          <h2 className="display mt-4 text-5xl">{winner}</h2>
+          <div className="mt-5">
+            <PlayerAvatar
+              name={winnerMember.name}
+              imageUrl={winnerMember.imageUrl}
+              size="xl"
+            />
+          </div>
+          <h2 className="display mt-4 text-5xl">{match.name}</h2>
           <p className="mt-4 text-muted">Keep it secret.</p>
           {onShowPlayers ? (
             <button
@@ -94,8 +119,25 @@ export default function MatchReveal({
   }
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div className="flex w-full flex-col items-center gap-6">
       {error ? <ErrorNote>{error}</ErrorNote> : null}
+      <div className="w-full rounded-[24px] border border-line bg-white p-5 shadow-chip">
+        <p className="label text-center">The team</p>
+        <ul className="mt-4 flex flex-wrap items-start justify-center gap-4">
+          {members.map((member) => (
+            <li key={member.id} className="flex w-[96px] flex-col items-center gap-2">
+              <PlayerAvatar
+                name={member.name}
+                imageUrl={member.imageUrl}
+                size="lg"
+              />
+              <span className="w-full text-center text-[12px] font-semibold leading-[16px] text-ink">
+                {member.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
       <button
         type="button"
         onClick={handleSpin}

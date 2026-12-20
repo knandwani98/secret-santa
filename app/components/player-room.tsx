@@ -30,15 +30,17 @@ export default function PlayerRoom({ initialRoom }: { initialRoom: RoomView }) {
   const [match, setMatch] = useState(initialRoom.match);
   const [showPlayers, setShowPlayers] = useState(false);
   const started = room.status === "started";
-  const reelNames = room.players
-    .filter((player) => player.id !== room.me.id)
-    .map((player) => player.name);
+  const reelMembers = room.players.map((player) => ({
+    id: player.id,
+    name: player.name,
+    imageUrl: player.imageUrl,
+  }));
 
   if (started && match && !showPlayers) {
     return (
       <MatchReveal
         roomId={room.id}
-        names={reelNames}
+        members={reelMembers}
         initialMatch={match}
         onShowPlayers={() => setShowPlayers(true)}
       />
@@ -130,7 +132,7 @@ export default function PlayerRoom({ initialRoom }: { initialRoom: RoomView }) {
       ) : (
         <MatchReveal
           roomId={room.id}
-          names={reelNames}
+          members={reelMembers}
           initialMatch={null}
           onRevealed={setMatch}
         />
