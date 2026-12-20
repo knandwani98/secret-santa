@@ -95,4 +95,5 @@ bun run test
 2. The admin adds 3 to 30 named slots and shares each `/i/<token>` link manually.
 3. A player opens the invite, continues with Google, and claims that slot.
 4. The admin can set optional blocks, then starts the game.
-5. Each player taps **Spin** once. Later visits show the same match with no re-spin.
+5. Unclaimed invite links still work after the game starts, so late players can join and see their match.
+6. Each player taps **Spin** once. Later visits show the same match with no re-spin.

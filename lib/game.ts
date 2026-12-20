@@ -363,9 +363,6 @@ export async function claimInvite(token: string, identity: GoogleIdentity) {
   }
 
   if (!player.googleSub) {
-    if (room.status !== "open") {
-      throw new GameError("This room has already started.", 409);
-    }
     await db
       .update(players)
       .set({

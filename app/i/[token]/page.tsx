@@ -35,7 +35,6 @@ async function InviteLoader({
         slotName: player.name,
         roomId: room.id,
         roomName: room.name,
-        roomStatus: room.status,
         claim,
       }}
     />

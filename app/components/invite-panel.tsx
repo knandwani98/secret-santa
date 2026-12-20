@@ -11,7 +11,6 @@ type InviteState = {
   slotName: string;
   roomId: string;
   roomName: string;
-  roomStatus: string;
   claim: "unclaimed" | "yours" | "taken";
 };
 
@@ -30,9 +29,7 @@ export default function InvitePanel({
   const [busy, setBusy] = useState(false);
   const claiming = useRef(false);
   const inviteHref = `/i/${token}`;
-  const canJoin =
-    invite.claim !== "taken" &&
-    !(invite.roomStatus === "started" && invite.claim === "unclaimed");
+  const canJoin = invite.claim !== "taken";
 
   useEffect(() => {
     if (isLoaded) return;
@@ -111,8 +108,6 @@ export default function InvitePanel({
 
       {invite.claim === "taken" ? (
         <p className="mt-6 text-lg text-ink">This invite has already been used.</p>
-      ) : invite.roomStatus === "started" && invite.claim === "unclaimed" ? (
-        <p className="mt-6 text-lg text-ink">This room has already started.</p>
       ) : !isLoaded ? null : isSignedIn ? (
         <button
           type="button"
