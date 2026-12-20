@@ -4,7 +4,7 @@ import {
   requireGoogleIdentity,
 } from "@/lib/auth";
 import { jsonError } from "@/lib/errors";
-import { claimInvite } from "@/lib/game";
+import { claimInvite, GameError } from "@/lib/game";
 import { handleGameError } from "@/lib/guard";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -26,6 +26,14 @@ export async function POST(request: Request) {
     await clearInviteCookie();
     return Response.json({ roomId: room.id, status: room.status });
   } catch (error) {
+    if (error instanceof GameError && (error.status === 404 || error.status === 409)) {
+      await clearInviteCookie();
+    }
     return handleGameError(error);
   }
+}
+
+export async function DELETE() {
+  await clearInviteCookie();
+  return Response.json({ ok: true });
 }

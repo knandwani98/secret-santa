@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/app/components/app-shell";
 import InvitePanel from "@/app/components/invite-panel";
 import { LoadingToast } from "@/app/components/toast";
-import { requireGoogleIdentity } from "@/lib/auth";
+import { readInviteCookie, requireGoogleIdentity } from "@/lib/auth";
 import { getPlayerByToken, getRoom } from "@/lib/game";
 
 async function InviteLoader({
@@ -25,9 +25,12 @@ async function InviteLoader({
       identity && player.googleSub === identity.googleSub ? "yours" : "taken";
   }
 
+  const pendingInvite = await readInviteCookie();
+
   return (
     <InvitePanel
       token={token}
+      resume={pendingInvite === token}
       invite={{
         slotName: player.name,
         roomId: room.id,

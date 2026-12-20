@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignInButton, useAuth } from "@clerk/nextjs";
 import { ErrorNote } from "@/app/components/logo";
@@ -18,14 +18,21 @@ type InviteState = {
 export default function InvitePanel({
   token,
   invite,
+  resume,
 }: {
   token: string;
   invite: InviteState;
+  resume: boolean;
 }) {
   const router = useRouter();
   const { isSignedIn, isLoaded } = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const claiming = useRef(false);
+  const inviteHref = `/i/${token}`;
+  const canJoin =
+    invite.claim !== "taken" &&
+    !(invite.roomStatus === "started" && invite.claim === "unclaimed");
 
   useEffect(() => {
     if (isLoaded) return;
@@ -33,8 +40,20 @@ export default function InvitePanel({
     return () => toast.dismiss(id);
   }, [isLoaded]);
 
+  useEffect(() => {
+    if (canJoin) {
+      void api(`/api/invites/${token}/prepare`, { method: "POST" }).catch(() => {});
+      return;
+    }
+    void fetch("/api/invites/claim", {
+      method: "DELETE",
+      credentials: "include",
+    }).catch(() => {});
+  }, [canJoin, token]);
+
   async function claim() {
-    if (busy) return;
+    if (claiming.current) return;
+    claiming.current = true;
     setBusy(true);
     setError("");
     const toastId = toast.loading(
@@ -51,11 +70,19 @@ export default function InvitePanel({
         err instanceof Error ? err.message : "Could not claim this invite.";
       setError(message);
       toast.error(message);
+      claiming.current = false;
       setBusy(false);
     } finally {
       toast.dismiss(toastId);
     }
   }
+
+  useEffect(() => {
+    if (!resume || !isLoaded || !isSignedIn || !canJoin) return;
+    void claim();
+    // Finish joining after Clerk returns the invited user to this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canJoin, isLoaded, isSignedIn, resume]);
 
   async function prepareSignIn() {
     if (busy) return;
@@ -97,12 +124,14 @@ export default function InvitePanel({
           {invite.claim === "yours" ? "Open room" : "Claim this slot"}
         </button>
       ) : (
-        <SignInButton mode="modal" forceRedirectUrl={`/i/${token}`}>
+        <SignInButton
+          mode="modal"
+          forceRedirectUrl={inviteHref}
+          signUpForceRedirectUrl={inviteHref}
+        >
           <button
             type="button"
-            onClick={() => {
-              void prepareSignIn();
-            }}
+            onClick={() => prepareSignIn()}
             className="btn-primary mt-8 w-full"
           >
             Continue with Google

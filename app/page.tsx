@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { ArrowRight } from "lucide-react";
 import HomePanel from "./components/home-panel";
+import { ResumeInvite } from "./components/resume-invite";
 import { NavLink } from "./components/nav-link";
 import { HeroNames, HeroSpin, StepDraw, StepInvite, StepRoom, StepSpin } from "./components/illustrations";
 import { Logo } from "./components/logo";
 import { LoadingToast } from "./components/toast";
 import { Navbar } from "./components/navbar";
-import { requireGoogleIdentity } from "@/lib/auth";
+import { invitePathFromToken, readInviteCookie, requireGoogleIdentity } from "@/lib/auth";
 import { listRoomsForUser } from "@/lib/game";
 
 const steps = [
@@ -114,8 +115,10 @@ function Landing() {
 async function Dashboard() {
   const identity = await requireGoogleIdentity();
   const rooms = identity ? await listRoomsForUser(identity.googleSub) : [];
+  const pendingInvite = invitePathFromToken(await readInviteCookie());
   return (
     <main className="flex-1">
+      {pendingInvite ? <ResumeInvite /> : null}
       <HomePanel rooms={rooms} />
     </main>
   );
