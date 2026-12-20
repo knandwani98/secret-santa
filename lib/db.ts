@@ -12,22 +12,37 @@ function connectionString() {
   return url.replace("sslmode=require", "sslmode=verify-full");
 }
 
-export const pool = new Pool({
-  connectionString: connectionString(),
-  max: 5,
-  keepAlive: true,
-  idleTimeoutMillis: 60_000,
-});
+let pool: Pool | undefined;
+let database: ReturnType<typeof drizzle> | undefined;
 
-pool.on("error", (error) => {
-  console.error("Postgres pool error:", error.message);
-});
+function getPool() {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: connectionString(),
+      max: 5,
+      keepAlive: true,
+      idleTimeoutMillis: 60_000,
+    });
 
-void pool.query("select 1").catch((error: unknown) => {
-  console.error(
-    "Postgres warmup failed:",
-    error instanceof Error ? error.message : error,
-  );
-});
+    pool.on("error", (error) => {
+      console.error("Postgres pool error:", error.message);
+    });
+  }
 
-export const db = drizzle(pool);
+  return pool;
+}
+
+function getDb() {
+  if (!database) {
+    database = drizzle(getPool());
+  }
+  return database;
+}
+
+export const db = new Proxy({} as ReturnType<typeof drizzle>, {
+  get(_target, property, receiver) {
+    const instance = getDb();
+    const value = Reflect.get(instance, property, receiver);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});

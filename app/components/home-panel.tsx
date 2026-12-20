@@ -11,12 +11,12 @@ type RoomSummary = {
 
 export default function HomePanel({ rooms }: { rooms: RoomSummary[] }) {
   return (
-    <section id="rooms" className="mx-auto w-full max-w-6xl px-[20px] py-[40px] sm:px-[24px] sm:py-[48px]">
-      <div className="panel p-[20px] sm:p-[28px]">
-        <div className="flex flex-col gap-[12px] sm:flex-row sm:items-end sm:justify-between">
+    <section id="rooms" className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 sm:py-12">
+      <div className="panel p-5 sm:p-7">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="display text-[26px] tracking-[-0.5px]">Your groups</h1>
-            <p className="mt-[6px] max-w-[460px] text-[14px] leading-[22px] text-muted">
+            <p className="mt-1.5 max-w-[460px] text-[14px] leading-[22px] text-muted">
               Open a group, or create a new one.
             </p>
           </div>
@@ -31,7 +31,7 @@ export default function HomePanel({ rooms }: { rooms: RoomSummary[] }) {
         </div>
 
         {rooms.length > 0 ? (
-          <ul className="mt-[24px] flex flex-col gap-[8px]">
+          <ul className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {rooms.map((room) => (
               <li key={room.id}>
                 <NavLink
@@ -40,7 +40,7 @@ export default function HomePanel({ rooms }: { rooms: RoomSummary[] }) {
                       ? `/r/${room.id}`
                       : `/admin/${room.id}`
                   }
-                  className="flex items-center justify-between gap-3 rounded-[16px] border border-line bg-subtle px-[16px] py-[14px] text-[14px] text-ink transition-colors hover:bg-hover"
+                  className="flex h-full items-center justify-between gap-3 rounded-2xl border border-line bg-subtle px-[16px] py-[14px] text-[14px] text-ink transition-colors hover:bg-hover"
                   loadingLabel={
                     room.status === "started" || !room.isAdmin
                       ? "Loading room…"
